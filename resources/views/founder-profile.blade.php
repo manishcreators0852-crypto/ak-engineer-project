@@ -12,7 +12,7 @@
             <div class="notch-card p-3 max-w-xs mx-auto">
                 <div class="rounded-xl overflow-hidden bg-gradient-to-br from-navy to-circuit h-80 flex items-center justify-center">
                     @if($founder->photo)
-                        <img src="{{ asset('storage/'.$founder->photo) }}" class="w-full h-full object-cover" alt="{{ $founder->name }}">
+                        <img src="{{ asset($founder->photo) }}" class="w-full h-full object-cover" alt="{{ $founder->name }}">
                     @else
                         <i class="bi bi-person-badge text-8xl text-white/30"></i>
                     @endif

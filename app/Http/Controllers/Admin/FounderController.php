@@ -21,29 +21,43 @@ class FounderController extends Controller
         $founder = FounderProfile::instance();
 
         $data = $request->validate([
-            'name'          => ['required', 'string', 'max:150'],
-            'designation'   => ['required', 'string', 'max:150'],
-            'qualification' => ['required', 'string', 'max:150'],
-            'experience'    => ['required', 'string', 'max:50'],
-            'short_bio'     => ['nullable', 'string', 'max:500'],
-            'full_bio'      => ['nullable', 'string'],
-            'email'         => ['nullable', 'email', 'max:150'],
-            'phone'         => ['nullable', 'string', 'max:20'],
-            'linkedin_url'  => ['nullable', 'url', 'max:255'],
-            'photo'         => ['nullable', 'image', 'max:2048'],
-            'achievements'  => ['nullable', 'string'],
+            'name'            => ['required', 'string', 'max:150'],
+            'designation'     => ['required', 'string', 'max:150'],
+            'qualification'   => ['required', 'string', 'max:150'],
+            'experience'      => ['required', 'string', 'max:50'],
+            'short_bio'       => ['nullable', 'string', 'max:500'],
+            'full_bio'        => ['nullable', 'string'],
+            'email'           => ['nullable', 'email', 'max:150'],
+            'phone'           => ['nullable', 'string', 'max:20'],
+            'linkedin_url'    => ['nullable', 'url', 'max:255'],
+            'photo'           => ['nullable', 'image', 'max:2048'],
+            'achievements'    => ['nullable', 'string'],
             'expertise_areas' => ['nullable', 'string'],
         ]);
 
-        // Convert newline-separated textarea input into arrays
         $data['achievements'] = $this->linesToArray($request->input('achievements'));
         $data['expertise_areas'] = $this->linesToArray($request->input('expertise_areas'));
 
         if ($request->hasFile('photo')) {
-            if ($founder->photo) {
-                Storage::disk('public')->delete($founder->photo);
+
+            // Create public/founder directory if not exists
+            $destinationPath = public_path('founder');
+
+            if (!file_exists($destinationPath)) {
+                mkdir($destinationPath, 0755, true);
             }
-            $data['photo'] = $request->file('photo')->store('founder', 'public');
+
+            // Delete old image
+            if ($founder->photo && file_exists(public_path($founder->photo))) {
+                unlink(public_path($founder->photo));
+            }
+
+            // Upload new image
+            $imageName = time() . '_' . uniqid() . '.' . $request->file('photo')->getClientOriginalExtension();
+
+            $request->file('photo')->move($destinationPath, $imageName);
+
+            $data['photo'] = 'founder/' . $imageName;
         }
 
         $founder->update($data);

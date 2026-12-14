@@ -26,7 +26,7 @@
                 <a href="{{ route('founder.profile') }}" class="flex items-center gap-2 pl-4 ml-2 border-l border-white/15 group">
                     <span class="w-9 h-9 rounded-full bg-circuit ring-2 ring-transparent group-hover:ring-volt overflow-hidden flex items-center justify-center text-white text-sm font-bold transition-all">
                         @if($founderNav->photo)
-                            <img src="{{ asset('storage/'.$founderNav->photo) }}" class="w-full h-full object-cover" alt="{{ $founderNav->name }}">
+                            <img src="{{ asset($founderNav->photo) }}" class="w-full h-full object-cover" alt="{{ $founderNav->name }}">
                         @else
                             {{ collect(explode(' ', $founderNav->name))->map(fn($w)=>$w[0] ?? '')->join('') }}
                         @endif

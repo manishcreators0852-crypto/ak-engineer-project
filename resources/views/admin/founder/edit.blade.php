@@ -12,7 +12,7 @@
             <div class="flex items-center gap-5">
                 <div class="w-20 h-20 rounded-full bg-navy overflow-hidden flex items-center justify-center shrink-0">
                     @if($founder->photo)
-                        <img src="{{ asset('storage/'.$founder->photo) }}" class="w-full h-full object-cover">
+                        <img src="{{ asset($founder->photo) }}" class="w-full h-full object-cover">
                     @else
                         <i class="bi bi-person-fill text-3xl text-white/40"></i>
                     @endif

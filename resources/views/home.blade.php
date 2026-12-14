@@ -109,7 +109,7 @@
             <a href="{{ route('founder.profile') }}" class="block notch-card p-3 max-w-sm mx-auto group">
                 <div class="rounded-xl overflow-hidden bg-gradient-to-br from-navy to-circuit h-[380px] flex items-center justify-center relative">
                     @if($founder->photo)
-                        <img src="{{ asset('storage/'.$founder->photo) }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="{{ $founder->name }}">
+                        <img src="{{ asset($founder->photo) }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="{{ $founder->name }}">
                     @else
                         <i class="bi bi-person-badge text-8xl text-white/30"></i>
                     @endif
