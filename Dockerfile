@@ -1,61 +1,59 @@
-FROM php:8.3-apache
 
-# System dependencies
-RUN apt-get update && apt-get install -y \
-    git \
-    unzip \
-    libzip-dev \
-    libpng-dev \
-    libjpeg62-turbo-dev \
-    libfreetype6-dev \
-    libonig-dev \
-    libxml2-dev \
-    libpq-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install \
-        pdo_mysql \
-        pdo_pgsql \
-        mbstring \
-        exif \
-        pcntl \
-        bcmath \
-        gd \
-        zip \
-    && a2enmod rewrite \
-    && rm -rf /var/lib/apt/lists/*
+FROM dunglas/frankenphp:1-php8.4-bookworm AS base
 
-# Composer
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && install-php-extensions intl zip pdo_mysql
+
+WORKDIR /app
+
+FROM node:22-alpine AS assets
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM base AS dependencies
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# Application directory
-WORKDIR /var/www/html
+COPY composer.json composer.lock ./
 
-# Copy Laravel project
-COPY . .
-
-# Install PHP dependencies
 RUN composer install \
     --no-dev \
+    --no-interaction \
+    --no-progress \
+    --no-scripts \
     --optimize-autoloader \
-    --no-interaction
+    --prefer-dist
 
-# Laravel public directory
-RUN sed -i 's|DocumentRoot /var/www/html|DocumentRoot /var/www/html/public|' \
-    /etc/apache2/sites-available/000-default.conf
+COPY . .
 
-# Allow Laravel .htaccess
-RUN printf '<Directory /var/www/html/public>\n\
-    AllowOverride All\n\
-    Require all granted\n\
-</Directory>\n' > /etc/apache2/conf-available/laravel.conf
+RUN mkdir -p \
+    storage/framework/cache \
+    storage/framework/sessions \
+    storage/framework/views \
+    bootstrap/cache \
+    && composer dump-autoload --no-dev --optimize
 
-RUN a2enconf laravel
+FROM base AS runtime
 
-# Permissions
-RUN chown -R www-data:www-data \
-    /var/www/html/storage \
-    /var/www/html/bootstrap/cache
+COPY --from=dependencies --chown=www-data:www-data /app /app
 
-EXPOSE 80
+COPY --from=assets --chown=www-data:www-data /app/public/build /app/public/build
 
-CMD ["sh", "-c", "php artisan migrate --force && php artisan db:seed --force && apache2-foreground"]
+COPY --chown=www-data:www-data Caddyfile /etc/frankenphp/Caddyfile
+
+RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
+    && chown -R www-data:www-data /config/caddy /data/caddy
+
+ENV PORT=80 \
+    APP_ENV=production \
+    APP_DEBUG=false \
+    LOG_CHANNEL=stderr \
+    QUEUE_CONNECTION=sync
+
+USER www-data
+
+CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
