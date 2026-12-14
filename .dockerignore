@@ -1,10 +1,10 @@
+
 .git
+.github
 .env
 .env.*
+!.env.example
 node_modules
 vendor
-storage/logs/*
-node_modules
 tests
-database/database.sqlite
-!.env.example
+storage/logs/*
