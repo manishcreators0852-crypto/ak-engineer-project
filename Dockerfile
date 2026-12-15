@@ -82,10 +82,12 @@ COPY --from=assets /app/public /app/public
 
 COPY Caddyfile /etc/frankenphp/Caddyfile
 
-# Startup script
+# Copy startup script
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint
 
-RUN chmod +x /usr/local/bin/docker-entrypoint \
+# Fix Windows line endings and permissions
+RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint \
+    && chmod 755 /usr/local/bin/docker-entrypoint \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && mkdir -p \
         storage/logs \
