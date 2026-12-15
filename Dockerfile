@@ -82,13 +82,31 @@ COPY --from=assets /app/public /app/public
 
 COPY Caddyfile /etc/frankenphp/Caddyfile
 
-# Copy startup script
-COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint
 
-# Fix Windows line endings and permissions
-RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint \
-    && chmod 755 /usr/local/bin/docker-entrypoint \
-    && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+# ==========================================
+# CREATE LINUX STARTUP SCRIPT
+# ==========================================
+RUN printf '%s\n' \
+    '#!/bin/sh' \
+    'set -e' \
+    'cd /app' \
+    'echo "Starting Laravel Application..."' \
+    'php artisan config:clear' \
+    'echo "Running database migrations..."' \
+    'php artisan migrate --force' \
+    'echo "Caching Laravel configuration..."' \
+    'php artisan config:cache' \
+    'php artisan view:cache' \
+    'echo "Starting FrankenPHP..."' \
+    'exec "$@"' \
+    > /usr/local/bin/docker-entrypoint \
+    && chmod 755 /usr/local/bin/docker-entrypoint
+
+
+# ==========================================
+# PERMISSIONS
+# ==========================================
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && mkdir -p \
         storage/logs \
         storage/framework/cache/data \
@@ -111,6 +129,6 @@ EXPOSE 80
 
 USER www-data
 
-ENTRYPOINT ["/usr/local/bin/docker-entrypoint"]
+ENTRYPOINT ["sh", "/usr/local/bin/docker-entrypoint"]
 
 CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
