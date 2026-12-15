@@ -6,6 +6,7 @@
     <title>@yield('title', \App\Models\SiteSetting::get('site_name', 'AK Engineer & Services')) &mdash; @yield('subtitle', \App\Models\SiteSetting::get('tagline', 'Trusted Electrical Engineering Solutions'))</title>
     <meta name="description" content="@yield('meta_description', \App\Models\SiteSetting::get('about_text', 'AK Engineer & Services - Trusted Electrical Engineering Solutions'))">
 
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
