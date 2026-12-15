@@ -82,7 +82,11 @@ COPY --from=assets /app/public /app/public
 
 COPY Caddyfile /etc/frankenphp/Caddyfile
 
-RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+# Startup script
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint
+
+RUN chmod +x /usr/local/bin/docker-entrypoint \
+    && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && mkdir -p \
         storage/logs \
         storage/framework/cache/data \
@@ -104,5 +108,7 @@ ENV APP_ENV=production \
 EXPOSE 80
 
 USER www-data
+
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint"]
 
 CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
