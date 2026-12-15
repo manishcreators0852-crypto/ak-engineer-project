@@ -13,4 +13,3 @@ tests
 .vscode
 storage/logs/*
 public/hot
-public/build
