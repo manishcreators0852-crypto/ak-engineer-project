@@ -1,4 +1,7 @@
 
+# ==========================================
+# BASE IMAGE
+# ==========================================
 FROM dunglas/frankenphp:1-php8.3-bookworm AS base
 
 RUN install-php-extensions \
@@ -11,6 +14,10 @@ RUN install-php-extensions \
 
 WORKDIR /app
 
+
+# ==========================================
+# COMPOSER DEPENDENCIES
+# ==========================================
 FROM base AS dependencies
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -27,22 +34,44 @@ RUN composer install \
 
 COPY . .
 
-RUN composer dump-autoload --no-dev --optimize
+RUN mkdir -p \
+    bootstrap/cache \
+    storage/framework/cache/data \
+    storage/framework/sessions \
+    storage/framework/views \
+    storage/logs
 
+RUN composer dump-autoload \
+    --no-dev \
+    --optimize \
+    --no-scripts
+
+RUN php artisan package:discover --ansi
+
+
+# ==========================================
+# FRONTEND BUILD
+# ==========================================
 FROM node:22-alpine AS assets
 
 WORKDIR /app
 
 COPY package*.json ./
 
-RUN if [ -f package-lock.json ]; then npm ci; \
-    elif [ -f package.json ]; then npm install; \
+RUN if [ -f package-lock.json ]; then \
+        npm ci; \
+    elif [ -f package.json ]; then \
+        npm install; \
     fi
 
 COPY . .
 
 RUN if [ -f package.json ]; then npm run build; fi
 
+
+# ==========================================
+# PRODUCTION RUNTIME
+# ==========================================
 FROM base AS runtime
 
 WORKDIR /app
@@ -55,18 +84,18 @@ COPY Caddyfile /etc/frankenphp/Caddyfile
 
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && mkdir -p \
-       storage/logs \
-       storage/framework/cache/data \
-       storage/framework/sessions \
-       storage/framework/views \
-       bootstrap/cache \
-       /config/caddy \
-       /data/caddy \
+        storage/logs \
+        storage/framework/cache/data \
+        storage/framework/sessions \
+        storage/framework/views \
+        bootstrap/cache \
+        /config/caddy \
+        /data/caddy \
     && chown -R www-data:www-data \
-       /app/storage \
-       /app/bootstrap/cache \
-       /config/caddy \
-       /data/caddy
+        /app/storage \
+        /app/bootstrap/cache \
+        /config/caddy \
+        /data/caddy
 
 ENV APP_ENV=production \
     APP_DEBUG=false \
