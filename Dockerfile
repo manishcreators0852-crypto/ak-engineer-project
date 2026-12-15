@@ -60,13 +60,17 @@ COPY package*.json ./
 
 RUN if [ -f package-lock.json ]; then \
         npm ci; \
-    elif [ -f package.json ]; then \
+    else \
         npm install; \
     fi
 
 COPY . .
 
-RUN if [ -f package.json ]; then npm run build; fi
+# Build CSS and JS
+RUN npm run build
+
+# Verify Vite build
+RUN test -f public/build/manifest.json
 
 
 # ==========================================
@@ -78,23 +82,24 @@ WORKDIR /app
 
 COPY --from=dependencies /app /app
 
-COPY --from=assets /app/public /app/public
+# Copy compiled frontend assets
+COPY --from=assets /app/public/build /app/public/build
 
 COPY Caddyfile /etc/frankenphp/Caddyfile
 
 
 # ==========================================
-# CREATE LINUX STARTUP SCRIPT
+# STARTUP SCRIPT
 # ==========================================
 RUN printf '%s\n' \
     '#!/bin/sh' \
     'set -e' \
     'cd /app' \
-    'echo "Starting Laravel Application..."' \
+    'echo "Starting Laravel..."' \
     'php artisan config:clear' \
     'echo "Running database migrations..."' \
     'php artisan migrate --force' \
-    'echo "Caching Laravel configuration..."' \
+    'echo "Caching Laravel..."' \
     'php artisan config:cache' \
     'php artisan view:cache' \
     'echo "Starting FrankenPHP..."' \
